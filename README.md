@@ -36,3 +36,7 @@ SPRING_PROFILES_ACTIVE=secure AZURE_TENANT_ID=<tenant> AZURE_API_AUDIENCE=<api-c
 ```
 
 Los DTOs compartidos están copiados en `src/main/java/com/rutaexpress/contracts`; la fuente de verdad de los contratos está en el repo `Cloud-Native-1` (`contratos/`).
+
+## Kafka (consumo)
+
+Consume `shipments.events` (grupo `report`); al arrancar relee el tópico para reconstruir los KPIs. Concurrencia 3. Errores transitorios: 3 reintentos (1 s, 2 s, 4 s); JSON mal formado o payload inválido: directo a `<tópico>.report.DLT`. Variables: `KAFKA_BOOTSTRAP`, `KAFKA_REPLICAS`, `KAFKA_CONCURRENCY`.

@@ -22,7 +22,8 @@ class ReportServiceTest {
     }
 
     private static ShipmentEvent event(Long shipmentId, ShipmentStatus status, Instant occurredAt) {
-        return new ShipmentEvent(UUID.randomUUID(), shipmentId, status, null, occurredAt);
+        return new ShipmentEvent(UUID.randomUUID(), "SHIPMENT_STATUS_CHANGED", 1, shipmentId, "RE-" + shipmentId,
+                status, null, "ana", "A", "B", occurredAt);
     }
 
     @Test
@@ -56,6 +57,19 @@ class ReportServiceTest {
         service.record(event(ShipmentStatus.CREATED));
 
         assertThat(snapshot.byStatus()).containsEntry(ShipmentStatus.CREATED, 1L);
+    }
+
+    @Test
+    void unEventoRepetidoNoSeCuentaDosVecesYSoloQuedanActivosLosNoTerminados() {
+        ReportService service = new ReportService();
+        ShipmentEvent created = event(1L, ShipmentStatus.CREATED, Instant.now().minusSeconds(60));
+        service.record(created);
+        service.record(created);
+        service.record(event(2L, ShipmentStatus.CREATED, Instant.now().minusSeconds(60)));
+        service.record(event(2L, ShipmentStatus.CANCELLED, Instant.now()));
+
+        assertThat(service.kpis().totalEvents()).isEqualTo(3);
+        assertThat(service.kpis().activeByStatus()).containsExactly(java.util.Map.entry(ShipmentStatus.CREATED, 1L));
     }
 
     @Test

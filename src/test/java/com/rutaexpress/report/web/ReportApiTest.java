@@ -11,7 +11,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** Perfil por defecto (dev): sin seguridad; el listener Kafka no arranca sin broker. */
-@SpringBootTest(properties = {"spring.kafka.listener.auto-startup=false"})
+@SpringBootTest(properties = {"spring.kafka.admin.auto-create=false",
+        "spring.kafka.listener.auto-startup=false"})
 @AutoConfigureMockMvc
 class ReportApiTest {
 

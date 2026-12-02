@@ -14,7 +14,9 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.atomic.AtomicLong;
@@ -27,9 +29,17 @@ public class ReportService {
 
     private final ConcurrentHashMap<ShipmentStatus, Long> byStatus = new ConcurrentHashMap<>();
     private final AtomicLong totalEvents = new AtomicLong();
+    private final Set<UUID> seen = ConcurrentHashMap.newKeySet();
+    private final Map<Long, Current> latest = new ConcurrentHashMap<>();
     private final Deque<EventRecord> log = new ConcurrentLinkedDeque<>();
 
-    public void record(ShipmentEvent event) {
+    public synchronized void record(ShipmentEvent event) {
+        // El tópico se relee y Kafka entrega al menos una vez
+        if (!seen.add(event.eventId())) {
+            return;
+        }
+        latest.merge(event.shipmentId(), new Current(event.status(), event.occurredAt()),
+                (old, next) -> next.occurredAt().isBefore(old.occurredAt()) ? old : next);
         byStatus.merge(event.status(), 1L, Long::sum);
         totalEvents.incrementAndGet();
         log.addLast(new EventRecord(event.shipmentId(), event.status(), event.occurredAt()));
@@ -40,7 +50,7 @@ public class ReportService {
 
     public KpiReportDto kpis() {
         Map<ShipmentStatus, Long> snapshot = new HashMap<>(byStatus);
-        return new KpiReportDto(snapshot, totalEvents.get());
+        return new KpiReportDto(snapshot, totalEvents.get(), activeByStatus());
     }
 
     public KpiReportDto kpis(int rangeHours) {
@@ -53,7 +63,16 @@ public class ReportService {
                 total++;
             }
         }
-        return new KpiReportDto(window, total);
+        return new KpiReportDto(window, total, activeByStatus());
+    }
+
+    /** Envíos no terminados según su último estado conocido. */
+    private Map<ShipmentStatus, Long> activeByStatus() {
+        Map<ShipmentStatus, Long> active = new EnumMap<>(ShipmentStatus.class);
+        latest.values().stream()
+                .filter(current -> !current.status().isTerminal())
+                .forEach(current -> active.merge(current.status(), 1L, Long::sum));
+        return active;
     }
 
     public List<HourlyBucketDto> hourly(int rangeHours) {
@@ -139,6 +158,9 @@ public class ReportService {
     }
 
     private record EventRecord(Long shipmentId, ShipmentStatus status, Instant occurredAt) {
+    }
+
+    private record Current(ShipmentStatus status, Instant occurredAt) {
     }
 
     private static class Stats {

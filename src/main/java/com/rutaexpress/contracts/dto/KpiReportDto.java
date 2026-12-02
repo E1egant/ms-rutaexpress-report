@@ -6,5 +6,6 @@ import java.util.Map;
 /**
  * Resumen de KPIs de envíos calculado por el servicio de reportería.
  */
-public record KpiReportDto(Map<ShipmentStatus, Long> byStatus, long totalEvents) {
+public record KpiReportDto(Map<ShipmentStatus, Long> byStatus, long totalEvents,
+        Map<ShipmentStatus, Long> activeByStatus) {
 }

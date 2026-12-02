@@ -1,15 +1,11 @@
 package com.rutaexpress.contracts;
 
-/**
- * Nombres canónicos de los recursos de mensajería (cola RabbitMQ y topic Kafka).
- */
+/** Nombres canónicos de los tópicos Kafka (ver Cloud-Native-1/contratos/kafka.md). */
 public final class MessagingConstants {
 
     private MessagingConstants() {
     }
 
-    public static final String NOTIFICATIONS_QUEUE = "rutaexpress.notifications";
-    public static final String SHIPMENT_EVENTS_TOPIC = "shipment-events";
-    /** Nombre del caso; se escucha junto al anterior durante la migración del productor. */
-    public static final String SHIPMENT_EVENTS_TOPIC_V2 = "shipments.events";
+    public static final String SHIPMENT_EVENTS_TOPIC = "shipments.events";
+    public static final String AUDIT_TIMELINE_TOPIC = "audit.timeline";
 }
