@@ -1,5 +1,7 @@
 # ms-rutaexpress-report
 
+> Proyecto RutaExpress. Repositorio principal: [Cloud-Native-1](https://github.com/E1egant/Cloud-Native-1).
+
 KPIs y analítica. Consume eventos de Kafka.
 
 Spring Boot 3.3.5, Java 17+, Maven (`./mvnw`). Puerto local: **8084**. Responsable: compañero / opencode.
