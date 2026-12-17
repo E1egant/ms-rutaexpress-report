@@ -29,7 +29,9 @@ import org.springframework.kafka.test.utils.KafkaTestUtils;
 
 /** Broker embebido: los fallos transitorios se reintentan 3 veces y lo inválido va directo a la DLT. */
 @SpringBootTest(properties = {"spring.kafka.bootstrap-servers=${spring.embedded.kafka.brokers}",
-        "rutaexpress.kafka.replicas=1", "rutaexpress.kafka.retry.initial-interval=100ms"})
+        "rutaexpress.kafka.replicas=1", "rutaexpress.kafka.retry.initial-interval=100ms",
+        // Un solo consumidor: con varios, un rebalanceo a mitad de la prueba relee el mensaje y cambia el conteo
+        "spring.kafka.listener.concurrency=1"})
 @EmbeddedKafka(partitions = 3, topics = {"shipments.events", "shipments.events.report.DLT"})
 class ShipmentEventConsumerTest {
 
