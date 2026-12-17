@@ -7,6 +7,7 @@ import com.rutaexpress.contracts.ShipmentStatus;
 import com.rutaexpress.contracts.dto.HourlyBucketDto;
 import com.rutaexpress.contracts.dto.KpiReportDto;
 import com.rutaexpress.contracts.dto.LeadTimeDto;
+import com.rutaexpress.contracts.dto.ServiceDemandDto;
 import com.rutaexpress.contracts.dto.TopShipmentDto;
 import com.rutaexpress.contracts.event.ShipmentEvent;
 import java.time.Instant;
@@ -22,8 +23,12 @@ class ReportServiceTest {
     }
 
     private static ShipmentEvent event(Long shipmentId, ShipmentStatus status, Instant occurredAt) {
+        return event(shipmentId, status, occurredAt, "Express");
+    }
+
+    private static ShipmentEvent event(Long shipmentId, ShipmentStatus status, Instant occurredAt, String serviceType) {
         return new ShipmentEvent(UUID.randomUUID(), "SHIPMENT_STATUS_CHANGED", 1, shipmentId, "RE-" + shipmentId,
-                status, null, "ana", "A", "B", occurredAt);
+                status, null, "ana", "A", "B", serviceType, occurredAt);
     }
 
     @Test
@@ -136,10 +141,30 @@ class ReportServiceTest {
     }
 
     @Test
+    void serviceDemandCuentaEnviosCreadosYOrdenaDeMayorAMenor() {
+        ReportService service = new ReportService();
+        Instant now = Instant.now();
+        service.record(event(1L, ShipmentStatus.CREATED, now, "Express"));
+        service.record(event(2L, ShipmentStatus.CREATED, now, "Express"));
+        service.record(event(3L, ShipmentStatus.CREATED, now, "Estándar"));
+        service.record(event(4L, ShipmentStatus.CREATED, now, "Económico"));
+        service.record(event(5L, ShipmentStatus.DELIVERED, now, "Express"));
+        service.record(event(6L, ShipmentStatus.CREATED, now.minus(30, ChronoUnit.HOURS), "Económico"));
+
+        List<ServiceDemandDto> demand = service.serviceDemand(24);
+
+        assertThat(demand).containsExactly(
+                new ServiceDemandDto("Express", 2L),
+                new ServiceDemandDto("Económico", 1L),
+                new ServiceDemandDto("Estándar", 1L));
+    }
+
+    @Test
     void rangoInvalidoLanzaIllegalArgument() {
         ReportService service = new ReportService();
 
         assertThatThrownBy(() -> service.hourly(0)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> service.topServices(24, 0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.serviceDemand(0)).isInstanceOf(IllegalArgumentException.class);
     }
 }

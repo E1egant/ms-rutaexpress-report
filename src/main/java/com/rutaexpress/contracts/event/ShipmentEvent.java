@@ -16,5 +16,6 @@ public record ShipmentEvent(
         String actor,
         String origin,
         String destination,
+        String serviceType,
         Instant occurredAt) {
 }

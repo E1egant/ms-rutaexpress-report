@@ -35,6 +35,7 @@ class ReportApiTest {
         mvc.perform(get("/api/reports/hourly")).andExpect(status().isOk());
         mvc.perform(get("/api/reports/leadtime")).andExpect(status().isOk());
         mvc.perform(get("/api/reports/top-services")).andExpect(status().isOk());
+        mvc.perform(get("/api/reports/service-demand")).andExpect(status().isOk());
     }
 
     @Test

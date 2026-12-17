@@ -4,6 +4,7 @@ import com.rutaexpress.contracts.ShipmentStatus;
 import com.rutaexpress.contracts.dto.HourlyBucketDto;
 import com.rutaexpress.contracts.dto.KpiReportDto;
 import com.rutaexpress.contracts.dto.LeadTimeDto;
+import com.rutaexpress.contracts.dto.ServiceDemandDto;
 import com.rutaexpress.contracts.dto.TopShipmentDto;
 import com.rutaexpress.contracts.event.ShipmentEvent;
 import java.time.Duration;
@@ -42,7 +43,7 @@ public class ReportService {
                 (old, next) -> next.occurredAt().isBefore(old.occurredAt()) ? old : next);
         byStatus.merge(event.status(), 1L, Long::sum);
         totalEvents.incrementAndGet();
-        log.addLast(new EventRecord(event.shipmentId(), event.status(), event.occurredAt()));
+        log.addLast(new EventRecord(event.shipmentId(), event.status(), event.serviceType(), event.occurredAt()));
         while (log.size() > MAX_EVENTS) {
             log.pollFirst();
         }
@@ -150,6 +151,25 @@ public class ReportService {
                 .toList();
     }
 
+    public List<ServiceDemandDto> serviceDemand(int rangeHours) {
+        Instant since = cutoff(rangeHours);
+        Map<String, Long> counts = new HashMap<>();
+        for (EventRecord e : log) {
+            if (e.status() != ShipmentStatus.CREATED || e.occurredAt().isBefore(since)) {
+                continue;
+            }
+            if (e.serviceType() == null || e.serviceType().isBlank()) {
+                continue;
+            }
+            counts.merge(e.serviceType(), 1L, Long::sum);
+        }
+        return counts.entrySet().stream()
+                .sorted(Map.Entry.<String, Long>comparingByValue().reversed()
+                        .thenComparing(Map.Entry.comparingByKey()))
+                .map(en -> new ServiceDemandDto(en.getKey(), en.getValue()))
+                .toList();
+    }
+
     private Instant cutoff(int rangeHours) {
         if (rangeHours <= 0) {
             throw new IllegalArgumentException("range debe ser positivo");
@@ -157,7 +177,7 @@ public class ReportService {
         return Instant.now().minus(rangeHours, ChronoUnit.HOURS);
     }
 
-    private record EventRecord(Long shipmentId, ShipmentStatus status, Instant occurredAt) {
+    private record EventRecord(Long shipmentId, ShipmentStatus status, String serviceType, Instant occurredAt) {
     }
 
     private record Current(ShipmentStatus status, Instant occurredAt) {

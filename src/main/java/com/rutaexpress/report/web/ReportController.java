@@ -4,6 +4,7 @@ import com.rutaexpress.contracts.ApiPaths;
 import com.rutaexpress.contracts.dto.HourlyBucketDto;
 import com.rutaexpress.contracts.dto.KpiReportDto;
 import com.rutaexpress.contracts.dto.LeadTimeDto;
+import com.rutaexpress.contracts.dto.ServiceDemandDto;
 import com.rutaexpress.contracts.dto.TopShipmentDto;
 import com.rutaexpress.report.service.ReportService;
 import java.util.List;
@@ -41,5 +42,10 @@ public class ReportController {
     public List<TopShipmentDto> topServices(@RequestParam(defaultValue = "24") int range,
             @RequestParam(defaultValue = "10") int limit) {
         return service.topServices(range, limit);
+    }
+
+    @GetMapping("/service-demand")
+    public List<ServiceDemandDto> serviceDemand(@RequestParam(defaultValue = "24") int range) {
+        return service.serviceDemand(range);
     }
 }
